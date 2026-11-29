@@ -1,327 +1,84 @@
-<div align="center">
+# AI Animation Studio — Zero-Cost Multi-Agent Story-to-Animation Workspace
 
-<img src="assets/banner.svg" alt="D4Tech Hub — 21 perangkat kreator, AI & siber dalam satu hub" width="100%" />
-
-<br />
-
-**Super-App PWA berisi 21 perangkat kreator, AI, audio, dokumen, dan siber.**
-Satu proses Node.js. Tanpa registrasi. Tanpa langganan.
-
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-3c873a?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
-[![Express](https://img.shields.io/badge/Express-4.x-0b0e13?style=flat-square&logo=express&logoColor=white)](https://expressjs.com)
-[![PWA](https://img.shields.io/badge/PWA-installable-12b76a?style=flat-square&logo=pwa&logoColor=white)](#-pwa-installable)
-[![Modul](https://img.shields.io/badge/modul-21-12b76a?style=flat-square)](#-21-modul)
-[![Registrasi](https://img.shields.io/badge/registrasi-0-ce3f55?style=flat-square)](#)
-[![Deploy](https://img.shields.io/badge/deploy-Vercel%20%C2%B7%20Render%20%C2%B7%20Docker-6b7280?style=flat-square)](#-deploy)
-
-[**Showcase**](https://daff4tech.github.io/daff4tech/) ·
-[**Playground**](#-coba-di-browser) ·
-[**Quick start**](#-quick-start) ·
-[**TikTok @df4tch_**](https://www.tiktok.com/@df4tch_)
-
-</div>
+> **Operating Cost Target:** **$0.00** (Zero-cost-first architecture prioritizing local open-source execution, hardware-adaptive fallbacks, and verified free tiers).
+>
+> *Original repository notice:* The pre-existing **D4Tech Hub v4.2.1** documentation is preserved intact at [`docs/D4TECH_HUB_README.md`](docs/D4TECH_HUB_README.md), and all existing Node.js/PWA/GitHub Pages files remain untouched.
 
 ---
 
-> **D4Tech Hub** menggabungkan hal-hal yang biasanya butuh 10 tab browser: downloader tanpa watermark, konverter MP3, penjernih foto, penghapus background, TTS narator, kompresor foto, PDF, steganografi, sampai OSINT. Semua dalam satu antarmuka yang rapi, cepat, dan bisa dipasang sebagai aplikasi.
+## Overview
 
-## 📸 Tampilan
+**AI Animation Studio** is a full-stack, multi-agent story-to-animation production workspace inspired by Blender, DaVinci Resolve, and modern AI IDEs. Enter a single story idea and watch **11 specialized AI/media agents** collaborate through a transparent, editable, retryable DAG pipeline to produce a complete rendered MP4 short film with synchronized voiceover, SFX, music, and SRT subtitles:
 
-<table>
-  <tr>
-    <td width="50%">
-      <img src="assets/screenshots/app-home-light.png" alt="Direktori D4Tech Hub tema terang" />
-      <br /><sub><b>Tema terang</b> — direktori 21 modul</sub>
-    </td>
-    <td width="50%">
-      <img src="assets/screenshots/app-home-dark.png" alt="Direktori D4Tech Hub tema gelap" />
-      <br /><sub><b>Tema gelap</b> — kontras tinggi, tetap nyaman</sub>
-    </td>
-  </tr>
-</table>
-
-<div align="center">
-  <br />
-  <a href="https://daff4tech.github.io/daff4tech/">
-    <img src="assets/screenshots/showcase-hero.png" alt="Showcase interaktif D4Tech Hub" width="100%" />
-  </a>
-  <sub><i>Showcase interaktif di <code>docs/</code> — statis, tanpa build step, siap GitHub Pages.</i></sub>
-</div>
+```
+User Idea
+  └─▶ 1. Creative Director        (visual style, palette, pacing, audio direction)
+  └─▶ 2. Story Writer             (logline, synopsis, 3-act beats, narration)
+  └─▶ 3. Script & Scene Breakdown (scene table, dialogue, emotional tone, timing)
+  └─▶ 4. Character Designer       (character bible, palettes, locked reference sheets)
+  └─▶ 5. Storyboard Artist        (shot camera planning + storyboard frames)
+  └─▶ 6. Visual Generation Agent  (composite key visuals + separate BG/FG parallax layers)
+  └─▶ 7. Animation Agent          (ComfyUI video / Blender / FFmpeg 2.5D parallax & Ken Burns)
+  └─▶ 8. Voice Actor              (per-character voice synthesis + measured durations)
+  └─▶ 9. Sound Designer           (SFX, ambience & score + per-asset license tracking)
+  └─▶ 10. Editor                  (multi-track timeline sync + SRT subtitles + FFmpeg MP4 render)
+  └─▶ 11. Quality Control Agent   (end-to-end validation, sync audit, QC score)
+```
 
 ---
 
-## 📚 Daftar Isi
+## Key Features
 
-- [Tampilan](#-tampilan)
-- [Kenapa D4Tech Hub](#-kenapa-d4tech-hub)
-- [21 Modul](#-21-modul)
-- [Coba di browser](#-coba-di-browser)
-- [Quick start](#-quick-start)
-- [Deploy](#-deploy)
-- [Arsitektur](#-arsitektur)
-- [API](#-api)
-- [Struktur proyek](#-struktur-proyek)
-- [Showcase & dokumentasi](#-showcase--dokumentasi)
-- [Roadmap](#-roadmap)
-- [Kredit](#-kredit)
-
----
-
-## ✨ Kenapa D4Tech Hub
-
-| | |
-| --- | --- |
-| **📲 PWA installable** <br /> Manifest, service worker, dan ikon maskable. Pasang ke layar utama Android, iOS, atau desktop. | **🔗 Deep-link per modul** <br /> Setiap perangkat punya alamat sendiri: `/?tool=emojimix`, `/?tool=8d`, `/?tool=dracin`. |
-| **⚡ Alur kerja berantai** <br /> Hasil satu modul langsung dikirim ke modul berikutnya dalam satu klik. | **⭐ Pin & `Ctrl + K`** <br /> Sematkan favorit ke barisan teratas, cari modul lewat command palette. |
-| **🛡️ Privasi lokal** <br /> Kompresor foto, gabung PDF, dan steganografi berjalan penuh di peramban. | **🔁 Multi-gateway failover** <br /> Empat mesin AI, pool publik, dan beberapa penyedia GPU saling menjadi cadangan. |
+- **100% Functional $0 CPU Offline Fallback (Mode A)**: Works immediately without a GPU or paid API keys using built-in narrative planning, layered Pillow illustration rendering, FFmpeg 2.5D BG/FG parallax + Ken Burns motion (`is_generative_ai=False` transparently flagged), offline `libespeak-ng` speech synthesis, procedural `CC0` WAV SFX/music synthesis, and H.264/AAC MP4 rendering.
+- **Hardware-Adaptive Execution Modes**:
+  - **Mode A (`local_low_resource`)**: Sequential CPU execution, 480p/720p, built-in zero-dependency engines.
+  - **Mode B (`local_gpu`)**: Ollama / llama.cpp + ComfyUI (FLUX.1 schnell / SDXL / Wan 2.1) + Kokoro-82M ONNX / Qwen3-TTS.
+  - **Mode C (`hybrid`)**: Verified free-tier cloud APIs (Google Gemini, Groq, OpenRouter `:free`, Cloudflare Workers AI, AI Horde, Freesound) combined with local FFmpeg editing.
+- **Interactive Studio IDE UI (Dark Mode)**:
+  - Project Creation Wizard & JSON Bundle Export/Import
+  - Live 11-Stage DAG Graph with **Pause / Resume / Cancel / Retry / Retry From Stage / Skip / Inline JSON Output Edit / Approval Gates**
+  - Editable Story Bible & Scene Script Breakdown (Add, Delete, Reorder scenes)
+  - Character Bible with **Approved/Locked protection** + live **Test Voice** audition
+  - Storyboard & Shot Inspector with per-shot **Storyboard / Visual / 2.5D Motion** regeneration
+  - DaVinci-style **Multi-Track Timeline** (Video, Narration, Dialogue, SFX/Ambience, Music, Subtitles) + HTML5 Program Monitor
+  - Asset Library with **Provider, Model & License provenance** + Media Upload + On-Demand Audio Synth
+  - Final Render Console (`16:9`, `9:16`, `1:1`; `480p`, `720p`, `1080p`; burn-in subtitles; audio mix sliders) + QC Audit Report
+- **Security & Robustness**:
+  - API secrets stored server-side in `.secrets.json` and masked (`••••XXXX`) before reaching the browser
+  - Strict filename sanitization & path-traversal jails on `/media/...` and uploads
+  - Input validation via Pydantic v2 & SQLite WAL persistence
 
 ---
 
-## 🧰 21 Modul
+## Quick Start — 4 Cara Termudah Menggunakan ($0)
 
-<details open>
-<summary><b>🔥 Sosmed &amp; Musik</b> — 5 modul</summary>
+1. **Windows (1-Klik Double-Click)**:
+   Jalankan [`scripts/start_studio.bat`](scripts/start_studio.bat) — otomatis membuat `.venv`, install dependensi, build UI, membuka browser, dan menjalankan studio di `http://127.0.0.1:8000`.
+2. **Linux / macOS (1 Perintah Terminal)**:
+   ```bash
+   chmod +x scripts/start_studio.sh && ./scripts/start_studio.sh
+   ```
+3. **Google Colab Gratis (NVIDIA T4 GPU + URL HTTPS Publik Instan)**:
+   Buka [`deploy/AI_Animation_Studio_Colab.ipynb`](deploy/AI_Animation_Studio_Colab.ipynb) di Google Colab, klik **Runtime → Run all**, lalu klik link `https://...trycloudflare.com` yang muncul.
+4. **Docker / Hugging Face Spaces (Gratis 16 GB RAM, 2 vCPU)**:
+   ```bash
+   docker compose -f docker-compose.studio.yml up --build
+   ```
+   Atau lihat [`deploy/HUGGINGFACE_SPACES.md`](deploy/HUGGINGFACE_SPACES.md) dan [`render.studio.yaml`](render.studio.yaml).
+   *(Jika Anda men-deploy `frontend/` secara terpisah ke Vercel memakai [`frontend/vercel.json`](frontend/vercel.json), klik tombol **Connect Server** di pojok kanan atas UI dan masukkan URL backend Docker / HF Spaces / Colab Anda!)*
 
-| # | Modul | Fungsi |
-| :-: | --- | --- |
-| 1 | **Reaction Saluran WhatsApp** | Kirim multi-emoji reaction ke postingan Saluran WA lewat pool gateway publik. |
-| 2 | **YouTube ke MP3** | Konversi tautan atau pencarian lagu ke MP3 64–320 kbps. |
-| 3 | **Downloader TikTok & Sosmed HD** | Video tanpa watermark, slide foto, MP3, dan Reels. |
-| 4 | **Pendeteksi Judul Lagu FYP** | Audio fingerprint untuk melacak judul, artis, dan album. |
-| 5 | **Analitik TikTok & Saluran WA** | Statistik pengikut, total suka, bio, dan avatar resolusi asli. |
-
-</details>
-
-<details open>
-<summary><b>🤖 AI &amp; Citra HD</b> — 5 modul</summary>
-
-| # | Modul | Fungsi |
-| :-: | --- | --- |
-| 6 | **AI Penjernih Foto HD (Remini)** | Restorasi wajah & ketajaman foto buram, dengan slider before/after. |
-| 7 | **Hapus Background & Pasfoto** | Cutout otomatis + latar transparan, merah, atau biru pasfoto. |
-| 8 | **AI Image Generator HD** | Text-to-image rasio 1:1, 9:16, dan 16:9. |
-| 9 | **Ringkas YouTube & Thumbnail 4K** | Rangkuman Bahasa Indonesia, transkrip penuh, sampul MaxRes. |
-| 10 | **AI Roaster & Skor Aura TikTok** | Komentar komedi AI + ekspor kartu skor aura PNG. |
-
-</details>
-
-<details open>
-<summary><b>🎧 Audio &amp; Kreator Konten</b> — 5 modul</summary>
-
-| # | Modul | Fungsi |
-| :-: | --- | --- |
-| 11 | **Studio Audio 8D / Slowed + Reverb** | Efek spasial live di peramban + visualizer neon + ekspor WAV. |
-| 12 | **Narator Dracin & AI TTS** | Suara narator viral, BGM otomatis, 7 bahasa, ekspor MP3. |
-| 13 | **Emoji Mix Kitchen & Brat Maker** | Gabung dua emoji jadi stiker PNG + generator sampul teks Brat. |
-| 14 | **Stiker Komentar TikTok & Mockup Chat** | Overlay komentar transparan, kutipan WA, chat iPhone. |
-| 15 | **Struk Thermal & Kartu Lirik** | Receiptify ber-barcode + Spotify lyrics card. |
-
-</details>
-
-<details open>
-<summary><b>🕵️ Dokumen, Siber &amp; Gim</b> — 6 modul</summary>
-
-| # | Modul | Fungsi |
-| :-: | --- | --- |
-| 16 | **Kompresor Foto Target KB** | Perkecil foto tepat di bawah `<100 KB`, `<200 KB`, `<500 KB` + konversi JPG/WebP/PNG. |
-| 17 | **Gabung Foto ke PDF** | Susun beberapa foto menjadi PDF A4 rapi, 100% di perangkat. |
-| 18 | **Kalkulator Target Winrate MLBB** | Hitung win streak yang dibutuhkan menuju target WR. |
-| 19 | **Pencari Jejak Username (OSINT)** | Pindai satu username di 16 platform secara paralel. |
-| 20 | **Pixel Vault (Steganografi)** | Sembunyikan & enkripsi pesan di bit piksel PNG. |
-| 21 | **Inspektur Tautan, Shortlink & QR** | Bongkar redirect mencurigakan + GeoIP, ringkas URL, QR berlogo. |
-
-</details>
-
----
-
-## 🎮 Coba di browser
-
-Halaman showcase (`docs/`) berisi dua modul yang berjalan **tanpa server** dan bisa dicoba langsung:
-
-- **Brat Cover Maker** — ketik teks, atur blur & warna, unduh PNG 1000×1000.
-- **Kompresor foto ke target KB** — jatuhkan foto, pilih target `<100 KB`/`<200 KB`, lihat penghematan ukuran, unduh hasilnya.
-
-<div align="center">
-  <img src="assets/screenshots/showcase-playground.png" alt="Brat Cover Maker dan Kompresor Foto berjalan langsung di peramban" width="100%" />
-</div>
-
+Menjalankan automated tests:
 ```bash
-# jalankan showcase secara lokal
-npx serve docs      # atau: python3 -m http.server 4173 --directory docs
-```
-
-Showcase juga otomatis tersedia di aplikasi pada rute **`/showcase`**.
-
----
-
-## 🚀 Quick start
-
-```bash
-git clone https://github.com/daff4tech/daff4tech.git
-cd daff4tech
-npm install
-npm start
-```
-
-Buka **http://localhost:3000** — tidak ada konfigurasi wajib, tidak ada API key yang harus diisi untuk mulai memakai modul lokal.
-
-| Variabel | Default | Keterangan |
-| --- | --- | --- |
-| `PORT` | `3000` | Port server Express. |
-
-> **Butuh Node.js ≥ 18** (memanfaatkan `fetch` bawaan). Satu-satunya dependensi produksi adalah `express`.
-
----
-
-## ☁️ Deploy
-
-<div align="center">
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/daff4tech/daff4tech)
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/daff4tech/daff4tech)
-
-</div>
-
-<details>
-<summary><b>Docker</b></summary>
-
-```bash
-docker build -t d4tech-hub .
-docker run -p 3000:3000 d4tech-hub
-```
-
-</details>
-
-<details>
-<summary><b>Vercel (serverless)</b></summary>
-
-`vercel.json` sudah mengarahkan seluruh trafik ke `api/index.js`, yang mengekspor instance Express. Tidak perlu konfigurasi tambahan.
-
-</details>
-
-<details>
-<summary><b>Render (blueprint)</b></summary>
-
-`render.yaml` menyediakan layanan web Node gratis dengan `npm install` + `npm start`.
-
-</details>
-
----
-
-## 🏗 Arsitektur
-
-```text
-┌──────────────────────────────────────────────────────────────────────┐
-│  PWA CLIENT  ·  public/                                              │
-│  app.js (shell, routing, deep-link)                                  │
-│  tools.js + extraToolsClient.js  ← WebAudio, Canvas, Clipboard        │
-│  sw.js + manifest.json           ← installable & cache aset          │
-└───────────────────────────────┬──────────────────────────────────────┘
-                                │  JSON / multipart  (≤ 4 MB)
-┌───────────────────────────────▼──────────────────────────────────────┐
-│  EXPRESS API  ·  server.js (satu berkas rute, 30+ endpoint)           │
-│  /api/tools/*   /api/campaigns   /api/providers   /api/events (SSE)   │
-└───────────────────────────────┬──────────────────────────────────────┘
-                                │
-┌───────────────────────────────▼──────────────────────────────────────┐
-│  MODUL INTI  ·  src/                                                 │
-│  providers.js  → pool publik + penyedia berbayar + health check       │
-│  freePool.js   → gateway publik & rotasi emoji                        │
-│  toolsHub.js   → downloader, MP3, stalker, summary, shazam            │
-│  extraTools.js → AI teks, Remini, TTS, OSINT, link/QR, lirik          │
-│  runner.js     → orkestrasi kampanye & log realtime                    │
-└──────────────────────────────────────────────────────────────────────┘
-```
-
-Prinsip desainnya sederhana: **browser mengerjakan apa pun yang bisa dikerjakan lokal** (kompresi, PDF, stego, audio DSP), dan **server hanya menjadi jembatan** untuk hal yang benar-benar butuh jaringan.
-
-<div align="center">
-  <img src="assets/screenshots/showcase-architecture.png" alt="Diagram arsitektur pada halaman showcase" width="100%" />
-</div>
-
----
-
-## 🔌 API
-
-<details>
-<summary><b>Endpoint publik (ringkas)</b></summary>
-
-| Method | Endpoint | Fungsi |
-| --- | --- | --- |
-| `GET` | `/api/state` | Bootstrap state: provider aktif, kampanye, log. |
-| `GET` | `/api/events` | Server-Sent Events untuk log realtime. |
-| `POST` | `/api/parse-link` | Validasi & pratinjau tautan postingan Saluran WA. |
-| `POST` | `/api/tools/downloader` | Ekstraksi media TikTok / Reels tanpa watermark. |
-| `POST` | `/api/tools/ytmp3` | Konversi audio YouTube multi-bitrate. |
-| `POST` | `/api/tools/yt-search` | Pencarian video/lagu YouTube. |
-| `POST` | `/api/tools/yt-summary` | Rangkuman, transkrip, dan thumbnail 4K. |
-| `POST` | `/api/tools/remini` | Peningkatan kualitas foto (multi-GPU). |
-| `POST` | `/api/tools/removebg` | Penghapusan latar belakang. |
-| `POST` | `/api/tools/ai-image` | Text-to-image. |
-| `POST` | `/api/tools/tts` | Sintesis suara narator multi-bahasa. |
-| `POST` | `/api/tools/shazam` | Identifikasi lagu dari potongan audio. |
-| `POST` | `/api/tools/osint` | Pemindaian username di 16 platform. |
-| `POST` | `/api/tools/scan-link` | Unshorten + GeoIP server tujuan. |
-| `POST` | `/api/tools/shortlink` | Pemendek URL. |
-| `POST` | `/api/tools/qr-base` | Generator QR code. |
-| `POST` | `/api/tools/emojimix` | Emoji Kitchen. |
-| `POST` | `/api/tools/lyrics` | Pencarian lirik untuk kartu tipografi. |
-
-</details>
-
-**Catatan etika:** modul siber (OSINT, inspektur tautan) hanya memakai sumber publik. Gunakan dengan tanggung jawab dan patuhi ketentuan layanan masing-masing platform.
-
----
-
-## 📁 Struktur proyek
-
-```text
-.
-├── api/index.js            # entry serverless Vercel
-├── server.js               # Express app + seluruh rute API
-├── src/                    # modul server (provider, pool, tools, store)
-├── public/                 # PWA client (HTML, CSS, JS, manifest, SW)
-├── docs/                   # showcase statis untuk GitHub Pages
-├── assets/                 # banner & social preview
-├── Dockerfile · render.yaml · vercel.json
-└── package.json
+.venv/bin/pytest -v backend/tests/
 ```
 
 ---
 
-## 🖼 Showcase & dokumentasi
+## Documentation Index
 
-Halaman showcase di `docs/` dibuat tanpa build step — cukup buka `docs/index.html`.
-
-- **GitHub Pages:** workflow `.github/workflows/pages.yml` sudah disiapkan. Aktifkan **Settings → Pages → Source: GitHub Actions**, lalu setiap push ke `main` akan menerbitkan `docs/`.
-- **Tautkan aplikasi:** karena showcase adalah situs terpisah, atur URL deployment-mu di bagian atas `docs/app.js`:
-
-```js
-window.D4TECH_APP_URL = 'https://nama-app-mu.vercel.app';
-```
-
-Tanpa konfigurasi itu, tombol modul akan menyalin deep-link `/?tool=<slug>` ke clipboard.
-
-**Social preview repo:** unggah `assets/social-preview.png` (1280×640) lewat *Settings → General → Social preview* agar tautan repo tampil rapi saat dibagikan.
-
----
-
-## 🗺 Roadmap
-
-- [ ] Penyimpanan persisten (SQLite/Postgres) sebagai opsi pengganti state JSON.
-- [ ] Mode offline penuh untuk modul lokal lewat service worker.
-- [ ] Pustaka preset alur berantai yang bisa dibagikan lewat tautan.
-- [ ] Tema terang/gelap yang tersinkron antar-perangkat.
-- [ ] Uji otomatis untuk parser tautan dan endpoint kritis.
-
----
-
-## 🙌 Kredit
-
-Dibuat dan dirawat oleh **[@df4tch_](https://www.tiktok.com/@df4tch_)**.
-Modul AI memakai gateway publik dan penyedia pihak ketiga; setiap merek (WhatsApp, TikTok, YouTube, Google, Remini, MLBB) adalah milik pemegang haknya masing-masing.
-
-<div align="center">
-<br />
-<sub>Kalau repo ini berguna, beri ⭐ supaya orang lain menemukannya.</sub>
-</div>
+- [`docs/AI_PROVIDER_RESEARCH.md`](docs/AI_PROVIDER_RESEARCH.md) — Current 2026-11-29 evaluation of free/local AI & media models, licenses, hardware needs, and non-free caveats
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Multi-agent orchestration DAG, capability routing, SQLite schema, and rendering architecture
+- [`docs/FREE_STACK.md`](docs/FREE_STACK.md) — Verified $0 stacks across CPU Offline (Mode A), Local GPU (Mode B), and Hybrid Free APIs (Mode C)
+- [`docs/INSTALLATION.md`](docs/INSTALLATION.md) — Setup, optional Kokoro/Ollama/ComfyUI/API configuration, and dev commands
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — Verified implementation matrix and Phase 2–4 milestones
+- [`docs/D4TECH_HUB_README.md`](docs/D4TECH_HUB_README.md) — Original D4Tech Hub documentation preserved

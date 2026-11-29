@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ai-animation-studio
+    runtime: docker
+    dockerfilePath: ./Dockerfile.studio
+    plan: free
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: STUDIO_DATA_DIR
+        value: /tmp/studio_data
+      - key: STUDIO_MODELS_DIR
+        value: /tmp/studio_models

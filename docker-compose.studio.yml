@@ -1,0 +1,16 @@
+services:
+  ai-animation-studio:
+    build:
+      context: .
+      dockerfile: Dockerfile.studio
+    container_name: ai-animation-studio
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - STUDIO_DATA_DIR=/app/backend/data
+      - STUDIO_MODELS_DIR=/app/models
+    volumes:
+      - ./studio_data:/app/backend/data
+      - ./studio_models:/app/models
+    restart: unless-stopped

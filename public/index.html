@@ -625,6 +625,9 @@
               </div>
               <button type="button" class="link-inline" id="btnToggleAdvanced">Pengaturan Lanjutan</button>
             </div>
+            <p class="helper-line mt-sm" id="reactionQuantityMode">
+              Jumlah: <strong>Maksimum gateway</strong> — tidak ada setting jumlah; jumlah akhir ditentukan gateway/provider.
+            </p>
 
             <div id="advancedOptionsBox" class="advanced-box hidden">
               <div class="grid-2">
@@ -638,14 +641,10 @@
                 </div>
               </div>
 
-              <div id="paidServiceRow" class="grid-3 mt-sm hidden">
+              <div id="paidServiceRow" class="grid-2 mt-sm hidden">
                 <div class="field">
                   <label for="campaignService">Layanan Panel</label>
                   <select id="campaignService" class="input input-sm"></select>
-                </div>
-                <div class="field">
-                  <label for="qtyPerEmoji">Jumlah / Emoji</label>
-                  <input type="number" id="qtyPerEmoji" class="input input-sm" min="1" max="100000" value="50" />
                 </div>
                 <div class="field">
                   <label for="delaySec">Jeda Antar Kirim (dtk)</label>
@@ -664,6 +663,7 @@
             </button>
           </div>
         </form>
+
 
         <div id="recentActivityBox" class="recent-section hidden">
           <div class="section-head">

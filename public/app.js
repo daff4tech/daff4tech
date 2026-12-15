@@ -75,11 +75,23 @@
     }, 3400);
   }
 
-  async function api(url, options = {}) {
+  async function api(url, options = {}, retried = false) {
+    const adminToken = sessionStorage.getItem('d4_admin_token') || '';
     const res = await fetch(url, {
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-      ...options
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+        ...(options.headers || {})
+      }
     });
+    if (res.status === 401 && !retried) {
+      const entered = window.prompt('Token admin (ADMIN_TOKEN) untuk aksi ini:');
+      if (entered) {
+        sessionStorage.setItem('d4_admin_token', entered.trim());
+        return api(url, options, true);
+      }
+    }
     const rawText = await res.text();
     let data = null;
     try {
@@ -564,6 +576,7 @@
     }
   }
 
+
   async function onSubmitCampaign(e) {
     e.preventDefault();
     const rawLinks = document.getElementById('linksTextarea')?.value.trim() || '';
@@ -580,7 +593,6 @@
     const mode = lines.length > 1 ? 'bulk' : 'single';
     const prov = getSelectedProvider();
     const isFree = !prov || prov.type === 'free_pool';
-    const qty = isFree ? 1 : Math.max(1, Number(document.getElementById('qtyPerEmoji')?.value) || 50);
     const delaySec = isFree
       ? Math.max(0, Number(document.getElementById('delayMs')?.value) || 2)
       : Math.max(0, Number(document.getElementById('delaySec')?.value) || 1);
@@ -598,7 +610,8 @@
           linkInput: rawLinks,
           providerId: prov?.id || state.activeProviderId,
           channelNameHint: state.previewChannelName,
-          reactions: state.selectedEmojis.map((emoji) => ({ emoji, quantity: qty })),
+          // Quantity bukan setting pengguna: server selalu memakai maksimum gateway.
+          reactions: state.selectedEmojis.map((emoji) => ({ emoji })),
           pacing: { delayMs: delaySec * 1000 }
         })
       });

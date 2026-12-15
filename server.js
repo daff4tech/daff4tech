@@ -5,6 +5,8 @@ const store = require('./src/store');
 const sentry = require('./src/sentry');
 const seo = require('./src/seo');
 const { getPoolHealth } = require('./src/poolHealth');
+const { getReactionEngineStatus, requestOwnPairingCode } = require('./src/freePool');
+const crypto = require('crypto');
 const {
   parseWhatsAppPostLink,
   parseBulkLinks,
@@ -32,14 +34,71 @@ app.disable('x-powered-by');
 app.use(express.json({ limit: '4mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Pastikan kompatibel penuh dengan Live Preview iframe & proxy host
+// CORS terbatas: same-origin secara default. Origin tambahan hanya bila
+// didaftarkan eksplisit di CORS_ORIGINS (pisah koma). Tidak lagi '*'.
+const CORS_ORIGINS = String(process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+if (process.env.APP_URL) CORS_ORIGINS.push(process.env.APP_URL.replace(/\/+$/, ''));
 app.use((req, res, next) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  const origin = req.headers.origin;
+  if (origin && CORS_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
+
+// --- Auth admin minimal ---
+// ADMIN_TOKEN di env untuk deployment publik. Tanpa token, endpoint
+// destruktif/konfigurasi hanya boleh dari loopback (perangkat sendiri).
+function isLoopback(req) {
+  const ip = String(req.socket?.remoteAddress || '');
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+}
+function isAdmin(req) {
+  const token = String(process.env.ADMIN_TOKEN || '');
+  if (!token) return isLoopback(req);
+  const header = String(req.headers.authorization || '');
+  const provided = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!provided || provided.length !== token.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(token));
+}
+function requireAdmin(req, res, next) {
+  if (isAdmin(req)) return next();
+  return res.status(401).json({
+    ok: false,
+    error: process.env.ADMIN_TOKEN
+      ? 'Butuh token admin (Authorization: Bearer <ADMIN_TOKEN>).'
+      : 'Endpoint ini hanya dari perangkat sendiri, atau set ADMIN_TOKEN.'
+  });
+}
+
+// --- Rate limit in-memory per IP ---
+const rateBuckets = new Map();
+function rateLimit({ windowMs, max, key }) {
+  return (req, res, next) => {
+    const bucketKey = `${key}:${req.socket?.remoteAddress || 'unknown'}`;
+    const now = Date.now();
+    const bucket = (rateBuckets.get(bucketKey) || []).filter((t) => now - t < windowMs);
+    if (bucket.length >= max) {
+      return res.status(429).json({ ok: false, error: 'Terlalu banyak permintaan, coba lagi nanti.' });
+    }
+    bucket.push(now);
+    rateBuckets.set(bucketKey, bucket);
+    if (rateBuckets.size > 5000) rateBuckets.clear();
+    next();
+  };
+}
+const apiRateLimit = rateLimit({ windowMs: 60_000, max: 120, key: 'api' });
+const campaignRateLimit = rateLimit({ windowMs: 10 * 60_000, max: 10, key: 'campaign' });
 
 // Aset biner (logo/favicon/ikon PWA) yang ditanam sebagai base64 — lihat src/staticAssets.js
 const STATIC_ASSETS = require('./src/staticAssets');
@@ -66,7 +125,7 @@ app.use(
 
 // Pastikan data store (Redis/file) sudah dimuat sebelum menangani API.
 // Penting di serverless: cold start harus memuat dari Redis dulu.
-app.use('/api', async (req, res, next) => {
+app.use('/api', apiRateLimit, async (req, res, next) => {
   try {
     await store.ensureLoaded();
     next();
@@ -139,17 +198,38 @@ app.post('/api/client-error', (req, res) => {
 // Bootstrap state
 app.get('/api/state', (req, res) => {
   const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  const admin = isAdmin(req);
   res.json({
     ok: true,
     serverless: isServerless,
     version: APP_VERSION,
+    admin,
     activeProviderId: store.data.activeProviderId,
     sandboxBalance: store.data.sandboxBalance,
-    providers: store.getProviders(),
-    campaigns: store.getCampaigns(),
-    logs: store.data.logs.slice(0, 120)
+    // Secret provider tidak pernah keluar plaintext.
+    providers: store.getProvidersPublic(),
+    // Riwayat/log bersifat privat: hanya admin yang melihatnya.
+    campaigns: admin ? store.getCampaigns() : [],
+    logs: admin ? store.data.logs.slice(0, 120) : [],
+    reactionEngine: getReactionEngineStatus()
   });
 });
+
+// Pairing akun sendiri (admin saja). Mengembalikan kode untuk dimasukkan
+// di WhatsApp -> Perangkat tertaut. Nomor tidak disimpan.
+app.post('/api/reaction/pair', requireAdmin, async (req, res) => {
+  try {
+    const result = await requestOwnPairingCode(req.body?.phone);
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.get('/api/reaction/status', (req, res) => {
+  res.json({ ok: true, ...getReactionEngineStatus() });
+});
+
 
 // Validasi & ambil pratinjau Link Postingan Saluran WhatsApp
 app.post('/api/parse-link', async (req, res) => {
@@ -215,37 +295,37 @@ app.post('/api/parse-link', async (req, res) => {
 });
 
 // Simpan atau tambah Provider API
-app.post('/api/providers', async (req, res) => {
+app.post('/api/providers', requireAdmin, async (req, res) => {
   try {
     const saved = store.upsertProvider(req.body || {});
     runner.log('info', `Konfigurasi provider "${saved.name}" berhasil disimpan.`);
     await store.flush();
-    res.json({ ok: true, provider: saved, activeProviderId: store.data.activeProviderId });
+    res.json({ ok: true, provider: store.sanitizeProvider(saved), activeProviderId: store.data.activeProviderId });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
   }
 });
 
 // Aktifkan Provider
-app.post('/api/providers/:id/activate', async (req, res) => {
+app.post('/api/providers/:id/activate', requireAdmin, async (req, res) => {
   try {
     const prov = store.setActiveProvider(req.params.id);
     runner.log('info', `Provider aktif diubah ke "${prov.name}".`);
     await store.flush();
-    res.json({ ok: true, activeProviderId: prov.id, provider: prov });
+    res.json({ ok: true, activeProviderId: prov.id, provider: store.sanitizeProvider(prov) });
   } catch (err) {
     res.status(404).json({ ok: false, error: err.message });
   }
 });
 
 // Hapus Provider Kustom
-app.delete('/api/providers/:id', async (req, res) => {
+app.delete('/api/providers/:id', requireAdmin, async (req, res) => {
   try {
     store.deleteProvider(req.params.id);
     await store.flush();
     res.json({
       ok: true,
-      providers: store.getProviders(),
+      providers: store.getProvidersPublic(),
       activeProviderId: store.data.activeProviderId
     });
   } catch (err) {
@@ -254,7 +334,7 @@ app.delete('/api/providers/:id', async (req, res) => {
 });
 
 // Tes Koneksi & Cek Saldo API
-app.post('/api/providers/:id/check-balance', async (req, res) => {
+app.post('/api/providers/:id/check-balance', requireAdmin, async (req, res) => {
   try {
     const prov = store.getProvider(req.params.id);
     if (!prov) return res.status(404).json({ ok: false, error: 'Provider tidak ditemukan.' });
@@ -268,7 +348,7 @@ app.post('/api/providers/:id/check-balance', async (req, res) => {
           : ''
       }.`
     );
-    res.json({ ok: true, result, provider: prov });
+    res.json({ ok: true, result, provider: store.sanitizeProvider(prov) });
   } catch (err) {
     runner.log('error', `Tes koneksi gagal: ${err.message}`);
     res.status(400).json({ ok: false, error: err.message });
@@ -276,7 +356,7 @@ app.post('/api/providers/:id/check-balance', async (req, res) => {
 });
 
 // Sinkronisasi Layanan dari SMM Panel
-app.post('/api/providers/:id/sync-services', async (req, res) => {
+app.post('/api/providers/:id/sync-services', requireAdmin, async (req, res) => {
   try {
     const prov = store.getProvider(req.params.id);
     if (!prov) return res.status(404).json({ ok: false, error: 'Provider tidak ditemukan.' });
@@ -287,7 +367,7 @@ app.post('/api/providers/:id/sync-services', async (req, res) => {
       'success',
       `Sinkronisasi layanan "${prov.name}" selesai: ${syncRes.services.length} layanan dimuat (${syncRes.autoMappedCount} emoji otomatis dipetakan).`
     );
-    res.json({ ok: true, ...syncRes, provider: prov });
+    res.json({ ok: true, ...syncRes, provider: store.sanitizeProvider(prov) });
   } catch (err) {
     runner.log('error', `Gagal sinkronisasi layanan: ${err.message}`);
     res.status(400).json({ ok: false, error: err.message });
@@ -295,7 +375,7 @@ app.post('/api/providers/:id/sync-services', async (req, res) => {
 });
 
 // Top-up / Reset Saldo Sandbox
-app.post('/api/sandbox/topup', async (req, res) => {
+app.post('/api/sandbox/topup', requireAdmin, async (req, res) => {
   const amount = Number(req.body?.amount) || 250000;
   store.data.sandboxBalance = amount;
   const sbx = store.getProvider('prov_sandbox');
@@ -309,11 +389,11 @@ app.post('/api/sandbox/topup', async (req, res) => {
   store.save();
   runner.log('info', `Saldo Mode Simulasi diatur ulang menjadi Rp ${amount.toLocaleString('id-ID')}.`);
   await store.flush();
-  res.json({ ok: true, sandboxBalance: amount, provider: sbx });
+  res.json({ ok: true, sandboxBalance: amount, provider: store.sanitizeProvider(sbx) });
 });
 
 // Buat & Jalankan Kampanye Pengiriman Reaction
-app.post('/api/campaigns', async (req, res) => {
+app.post('/api/campaigns', requireAdmin, campaignRateLimit, async (req, res) => {
   try {
     const {
       mode = 'single',
@@ -394,7 +474,12 @@ app.post('/api/campaigns', async (req, res) => {
     const campaign = await runner.createAndStartCampaign({
       providerId: chosenProvId,
       links: validLinks,
-      reactions,
+      // Quantity bukan setting API: abaikan nilai klien, campaign selalu
+      // memakai maksimum gateway dengan cap keamanan internal.
+      reactions: (Array.isArray(reactions) ? reactions : []).map((r) => ({
+        emoji: r?.emoji,
+        serviceIdOverride: r?.serviceIdOverride
+      })),
       pacing: {
         ...pacing,
         intervalMs: Number(pacing?.intervalMs ?? pacing?.delayMs ?? 1200)
@@ -432,7 +517,7 @@ app.post('/api/campaigns/:id/cancel', (req, res) => {
 });
 
 // Cek / Sinkronisasi Status Order dari SMM Panel
-app.post('/api/campaigns/:id/refresh-status', async (req, res) => {
+app.post('/api/campaigns/:id/refresh-status', requireAdmin, async (req, res) => {
   try {
     const campaign = await runner.refreshCampaignStatuses(req.params.id);
     res.json({ ok: true, campaign });
@@ -442,7 +527,7 @@ app.post('/api/campaigns/:id/refresh-status', async (req, res) => {
 });
 
 // Bersihkan Riwayat Kampanye yang Sudah Selesai
-app.delete('/api/campaigns', async (req, res) => {
+app.delete('/api/campaigns', requireAdmin, async (req, res) => {
   store.data.campaigns = store.data.campaigns.filter((c) => c.status === 'running');
   store.save();
   await store.flush();
@@ -450,7 +535,7 @@ app.delete('/api/campaigns', async (req, res) => {
 });
 
 // Bersihkan Log
-app.delete('/api/logs', async (req, res) => {
+app.delete('/api/logs', requireAdmin, async (req, res) => {
   store.data.logs = [];
   store.save();
   await store.flush();

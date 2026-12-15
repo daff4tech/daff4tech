@@ -2,9 +2,8 @@
 
 /**
  * Cache kesehatan pool gateway gratis (Reaction WA).
- * checkFreeGatewaysHealth() di src/freePool.js mem-ping 4 endpoint eksternal
- * (masing-masing timeout 9 detik). Tanpa cache, setiap hit /api/health
- * akan memicu 4 request keluar — mahal & lambat di serverless.
+ * checkFreeGatewaysHealth() memprobe 4 gateway pool + status Baileys pendamping.
+ * Tanpa cache, setiap hit /api/health memicu probe eksternal.
  * Modul ini membungkusnya dengan TTL 30 detik + single-flight
  * (request bersamaan berbagi satu promise yang sama).
  */
@@ -32,8 +31,8 @@ async function getPoolHealth({ force = false } = {}) {
     } catch (err) {
       result = {
         onlineCount: 0,
-        totalCount: 4,
-        totalGateways: 4,
+        totalCount: 5,
+        totalGateways: 5,
         gateways: [],
         error: err.message
       };
@@ -45,11 +44,11 @@ async function getPoolHealth({ force = false } = {}) {
       checkedAt: new Date(checkedAt).toISOString(),
       latencyMs: checkedAt - started,
       cached: false,
-      failover: 'combined_pool',
+      failover: 'gateway_pool',
       note:
         result.onlineCount > 0
-          ? `${result.onlineCount}/${result.totalCount} gateway online — failover otomatis aktif.`
-          : 'Semua gateway sedang tidak merespons. Coba lagi beberapa saat lagi.'
+          ? `${result.onlineCount}/${result.totalGateways} gateway online (probe ringan, reaction belum terverifikasi).`
+          : 'Tidak ada gateway pool yang online pada probe terakhir.'
     };
   })();
 

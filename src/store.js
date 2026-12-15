@@ -70,16 +70,20 @@ async function redisPing() {
 
 const FREE_POOL_PROVIDER = {
   id: 'prov_free_pool',
-  name: '⚡ API Gratis Publik (Multi-Server Otomatis)',
+  name: '🧪 Pool Gateway Eksperimen + Baileys',
   type: 'free_pool',
   currency: 'IDR',
   description:
-    'Langsung aktif tanpa API Key & tanpa deposit (Rp 0). Menghubungkan otomatis ke jaringan Bot Pool Gratis publik (Leovan 7-Cluster Violetics, XIYU Cloud RCHv2, & DavidCyril SocialBoost) lengkap dengan sistem failover otomatis bila salah satu server penuh.',
+    'Pool gateway reaction (Berry/ReactionWA, Nathan, Leovan, API Cloud) untuk lingkungan eksperimen perangkat sendiri, dengan Baileys akun sendiri sebagai pendamping/fallback. Key ReactionWA hanya dari env/config admin, tidak hardcoded. Gateway hanya mengonfirmasi antrean (deliveryVerified=false).',
   config: {
-    preferredGateway: 'auto', // 'auto' | 'leovan' | 'xiyu_cloud' | 'cyril_pool' | 'cyril_alt'
-    dispatchMode: 'combined_pool', // 'combined_pool' (1 request gabungan semua emoji - aman dari limit) | 'per_emoji'
-    useWeightedEmojis: true,
-    timeoutMs: 35000
+    engine: 'gateway_pool',
+    mode: 'pool',
+    dispatchMode: 'gateway_pool',
+    maxGateways: 4,
+    concurrency: 2,
+    minIntervalMs: 4000,
+    fallbackOwn: false,
+    timeoutMs: 30000
   },
   emojiServiceMap: {},
   cachedServices: [],
@@ -240,12 +244,39 @@ function createDefaultDb() {
 
 function ensureFreePool(parsed) {
   if (!parsed || !Array.isArray(parsed.providers)) return parsed;
-  const hasFreePool = parsed.providers.some((p) => p.id === 'prov_free_pool');
-  if (!hasFreePool) {
+  const existing = parsed.providers.find((p) => p.id === 'prov_free_pool');
+  if (!existing) {
     parsed.providers.unshift({ ...FREE_POOL_PROVIDER });
     parsed.activeProviderId = 'prov_free_pool';
+  } else {
+    // Normalisasi provider pool: konfigurasi aman tanpa key hardcoded.
+    existing.name = FREE_POOL_PROVIDER.name;
+    existing.description = FREE_POOL_PROVIDER.description;
+    existing.config = { ...FREE_POOL_PROVIDER.config };
   }
   return parsed;
+}
+
+const SECRET_CONFIG_KEYS = [
+  'apiKey', 'secretKey', 'api_id', 'apiId', 'token', 'password',
+  'reactionWaApiKey', 'reactionWaApiKeys'
+];
+const MASKED = '••••••••';
+
+function sanitizeProvider(provider) {
+  if (!provider) return provider;
+  const clone = JSON.parse(JSON.stringify(provider));
+  if (clone.config) {
+    // Quantity bukan setting pengguna/config; jangan ekspos legacy value.
+    delete clone.config.maxQuantity;
+    for (const key of Object.keys(clone.config)) {
+      if (SECRET_CONFIG_KEYS.includes(key) && clone.config[key]) {
+        clone.config[key] = MASKED;
+        clone.config[`${key}Set`] = true;
+      }
+    }
+  }
+  return clone;
 }
 
 class Store {
@@ -431,6 +462,14 @@ class Store {
     return this.data.providers;
   }
 
+  getProvidersPublic() {
+    return this.data.providers.map(sanitizeProvider);
+  }
+
+  sanitizeProvider(provider) {
+    return sanitizeProvider(provider);
+  }
+
   getProvider(id) {
     return this.data.providers.find((p) => p.id === id) || null;
   }
@@ -460,7 +499,18 @@ class Store {
           type: payload.type ?? existing.type,
           currency: payload.currency ?? existing.currency,
           description: payload.description ?? existing.description,
-          config: { ...existing.config, ...(payload.config || {}) },
+          config: (() => {
+            const merged = { ...existing.config, ...(payload.config || {}) };
+            delete merged.maxQuantity;
+            for (const key of SECRET_CONFIG_KEYS) {
+              if (!merged[key] || merged[key] === MASKED) {
+                if (existing.config?.[key]) merged[key] = existing.config[key];
+                else delete merged[key];
+              }
+              delete merged[`${key}Set`];
+            }
+            return merged;
+          })(),
           emojiServiceMap: payload.emojiServiceMap
             ? { ...payload.emojiServiceMap }
             : existing.emojiServiceMap
@@ -476,7 +526,7 @@ class Store {
       type: payload.type || 'smm_v2',
       currency: payload.currency || 'IDR',
       description: payload.description || 'Provider kustom',
-      config: payload.config || {},
+      config: (() => { const c = { ...(payload.config || {}) }; delete c.maxQuantity; return c; })(),
       emojiServiceMap: payload.emojiServiceMap || { '*': '' },
       cachedServices: [],
       lastBalance: null

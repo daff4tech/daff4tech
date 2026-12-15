@@ -66,7 +66,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
  */
 async function checkProviderBalance(provider) {
   if (provider.type === 'free_pool') {
-    const health = await checkFreeGatewaysHealth();
+    const health = await checkFreeGatewaysHealth(provider.config || {});
     provider.lastBalance = {
       balance: 0,
       currency: 'FREE',
@@ -76,7 +76,10 @@ async function checkProviderBalance(provider) {
     };
     store.save();
     if (health.onlineCount === 0) {
-      throw new Error('Seluruh gateway publik gratis sedang tidak merespons. Coba lagi nanti.');
+      throw new Error(
+        health.gateways?.map((g) => `${g.name}: ${g.note}`).join(' | ') ||
+          'Tidak ada gateway pool yang online.'
+      );
     }
     return {
       ok: true,
@@ -84,11 +87,11 @@ async function checkProviderBalance(provider) {
       currency: 'FREE',
       raw: {
         status: true,
-        plan: '100% GRATIS (Tanpa API Key)',
-        onlineGateways: `${health.onlineCount}/${health.totalGateways || health.totalCount || 0} Server Aktif`,
-        queueOnly: true,
+        plan: 'Pool gateway eksperimen + Baileys pendamping',
+        onlineGateways: `${health.onlineCount}/${health.totalGateways} gateway online (probe ringan)`,
+        queueOnly: false,
         note:
-          'Gateway gratis hanya mengonfirmasi "masuk antrean" — bukan bukti reaction sudah menempel di postingan.',
+          'Gateway hanya mengonfirmasi antrean; deliveryVerified=false sampai terlihat di postingan.',
         gateways: health.gateways
       }
     };
@@ -344,7 +347,7 @@ function interpolateTemplate(templateStr, vars) {
 async function submitReactionOrder(provider, orderParams) {
   const { link, channelCode, postId, emoji, quantity } = orderParams;
 
-  // 0. MULTI-SERVER PUBLIC FREE POOL (100% GRATIS TANPA API KEY)
+  // 0. POOL GATEWAY EKSPERIMEN (utama) + BAILEYS PENDAMPING
   if (provider.type === 'free_pool') {
     const reactionsList =
       Array.isArray(orderParams.reactionsBatch) && orderParams.reactionsBatch.length > 0
@@ -354,24 +357,22 @@ async function submitReactionOrder(provider, orderParams) {
     const freeRes = await sendFreePoolReaction({
       link,
       reactions: reactionsList,
-      preferredGateway: provider.config?.preferredGateway || 'auto',
-      useWeightedEmojis: provider.config?.useWeightedEmojis !== false,
-      timeoutMs: Number(provider.config?.timeoutMs) || 35000
+      timeoutMs: Number(provider.config?.timeoutMs) || 30000,
+      options: provider.config || {}
     });
 
     return {
       ok: true,
       externalOrderId: freeRes.externalOrderId,
-      serviceId: `FREE:${freeRes.gatewayId.toUpperCase()}`,
+      serviceId: `POOL:${freeRes.gatewayId.toUpperCase()}`,
       cost: 0,
       botsDispatched: freeRes.botsDispatched || null,
       gatewayName: freeRes.gatewayName,
       clustersInfo: freeRes.clustersInfo,
       deliveryVerified: freeRes.deliveryVerified === true,
       queueInfo: freeRes.queueInfo || null,
-      providerStatus: freeRes.deliveryVerified
-        ? freeRes.clustersInfo || 'Terkirim'
-        : `Antrean diterima${freeRes.queueInfo ? ` (${freeRes.queueInfo})` : ''}`,
+      reactionsSent: freeRes.reactionsSent || 0,
+      providerStatus: freeRes.clustersInfo || 'Antrean gateway diterima (belum terverifikasi tampil)',
       rawResponse: freeRes.rawResponse
     };
   }

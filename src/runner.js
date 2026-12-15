@@ -1,6 +1,7 @@
 const EventEmitter = require('events');
 const store = require('./store');
 const { submitReactionOrder, checkOrderStatus } = require('./providers');
+const { INTERNAL_MAX_QUANTITY, QUANTITY_MODE } = require('./reactionLimits');
 
 class CampaignRunner extends EventEmitter {
   constructor() {
@@ -25,7 +26,7 @@ class CampaignRunner extends EventEmitter {
     const {
       providerId,
       links, // array of parsed link objects: [{ normalizedUrl, channelCode, postId, channelName }]
-      reactions, // array of { emoji, quantity, serviceIdOverride? }
+      reactions, // array of { emoji, serviceIdOverride? }; quantity klien diabaikan
       pacing = {}, // { mode: 'instant' | 'drip', batchCount: 2, intervalMs: 1500, maxRetries: 1 }
       awaitCompletion = false
     } = params;
@@ -35,16 +36,20 @@ class CampaignRunner extends EventEmitter {
       throw new Error('Provider API tidak ditemukan.');
     }
 
+    // Quantity bukan setting pengguna/API. Setiap emoji selalu memakai
+    // maksimum gateway; cap internal hanya pengaman provider yang
+    // menerima parameter quantity dan tidak diekspos sebagai setting.
     const cleanReactions = (reactions || [])
       .map((r) => ({
         emoji: String(r.emoji || '').trim(),
-        quantity: Math.max(0, Math.floor(Number(r.quantity) || 0)),
+        quantity: INTERNAL_MAX_QUANTITY,
+        quantityMode: QUANTITY_MODE,
         serviceIdOverride: r.serviceIdOverride ? String(r.serviceIdOverride).trim() : ''
       }))
-      .filter((r) => r.emoji && r.quantity > 0);
+      .filter((r) => r.emoji);
 
     if (cleanReactions.length === 0) {
-      throw new Error('Pilih minimal 1 jenis emoji reaction dengan jumlah lebih dari 0.');
+      throw new Error('Pilih minimal 1 jenis emoji reaction.');
     }
 
     const deliveryMode = pacing.mode === 'drip' ? 'drip' : 'instant';
@@ -67,19 +72,21 @@ class CampaignRunner extends EventEmitter {
     const subOrders = [];
     const isPerUnitDirect =
       provider.type === 'direct_api' && provider.config?.dispatchStyle === 'per_unit';
-    const isFreeCombinedPool =
-      provider.type === 'free_pool' && provider.config?.dispatchMode !== 'per_emoji';
+    // Pool gateway: satu sub-order gabungan per link. Tidak ada setting
+    // jumlah; gateway menentukan jumlah akhir, cap internal hanya metadata
+    // pengaman untuk provider berparameter quantity.
+    const isFreeCombinedPool = provider.type === 'free_pool';
+    const poolQuantity = INTERNAL_MAX_QUANTITY;
 
     for (const linkObj of links) {
       if (isFreeCombinedPool) {
-        const combinedSum = cleanReactions.reduce((acc, r) => acc + r.quantity, 0);
         subOrders.push({
           id: store.generateId('sub'),
           link: linkObj.normalizedUrl,
           channelCode: linkObj.channelCode,
           postId: linkObj.postId,
-          emoji: cleanReactions.map((r) => r.emoji).join(' '),
-          quantity: combinedSum,
+          emoji: cleanReactions[0].emoji,
+          quantity: poolQuantity,
           reactionsBatch: cleanReactions,
           wave: 1,
           totalWaves: 1,
@@ -181,6 +188,8 @@ class CampaignRunner extends EventEmitter {
       primaryLink: links[0].normalizedUrl,
       channelName: links[0].channelName || `Saluran ${links[0].channelCode.slice(0, 8)}`,
       reactionsSummary: cleanReactions,
+      quantityMode: QUANTITY_MODE,
+      quantityDeterminedBy: 'gateway',
       pacing: { mode: deliveryMode, batchCount: dripWaves, intervalMs: delayMs, maxRetries },
       status: 'running', // running | completed | partial | failed | cancelled
       totalTasks: subOrders.length,
@@ -196,9 +205,9 @@ class CampaignRunner extends EventEmitter {
     this.broadcast('campaign_created', campaign);
     this.log(
       'info',
-      `Kampanye ${campaign.id} dimulai: ${totalReactionsTarget} reaction (${cleanReactions
-        .map((r) => `${r.emoji}×${r.quantity}`)
-        .join(', ')}) melalui ${provider.name}.`,
+      `Kampanye ${campaign.id} dimulai: maksimum gateway (${cleanReactions
+        .map((r) => r.emoji)
+        .join(', ')}; jumlah akhir ditentukan gateway) melalui ${provider.name}.`,
       campaign.id
     );
 
@@ -290,9 +299,10 @@ class CampaignRunner extends EventEmitter {
           campaign.completedTasks += 1;
           campaign.totalReactionsSubmitted += res.deliveryVerified
             ? res.botsDispatched || sub.quantity
-            : 0;
+            : res.reactionsSent || 0;
           campaign.totalReactionsQueued =
-            (campaign.totalReactionsQueued || 0) + (res.deliveryVerified ? 0 : sub.quantity);
+            (campaign.totalReactionsQueued || 0) +
+            (res.deliveryVerified || res.reactionsSent ? 0 : sub.quantity);
           campaign.totalCost = Number((campaign.totalCost + sub.cost).toFixed(2));
 
           const waveInfo =
@@ -300,11 +310,11 @@ class CampaignRunner extends EventEmitter {
           if (res.deliveryVerified === false) {
             this.log(
               'warn',
-              `Antrean [${sub.emoji}${sub.quantity > 1 ? ` ×${sub.quantity}` : ''}] untuk Post #${
+              `Reaction [${sub.emoji}] untuk Post #${
                 sub.postId
               } diterima ${res.gatewayName}${
                 res.queueInfo ? ` (${res.queueInfo})` : ''
-              }. Gateway gratis hanya membalas "queued" — bukan konfirmasi reaction sudah menempel. Buka postingan untuk memastikan, atau pakai SMM Panel/Direct API dengan API key untuk status pasti.`,
+              } antrean diterima gateway, tetapi belum terverifikasi tampil (deliveryVerified=false). Buka postingan untuk memastikan.`,
               campaign.id,
               res.rawResponse
             );
@@ -318,7 +328,7 @@ class CampaignRunner extends EventEmitter {
           } else {
             this.log(
               'success',
-              `Berhasil kirim ${sub.emoji} × ${sub.quantity}${waveInfo} → Order #${sub.externalOrderId} (Post #${sub.postId})`,
+              `Berhasil kirim ${sub.emoji} (maksimum gateway; jumlah akhir ditentukan gateway)${waveInfo} → Order #${sub.externalOrderId} (Post #${sub.postId})`,
               campaign.id,
               res.rawResponse
             );
@@ -330,7 +340,7 @@ class CampaignRunner extends EventEmitter {
           if (attempt <= maxRetries) {
             this.log(
               'warn',
-              `Percobaan ${attempt} gagal untuk ${sub.emoji} × ${sub.quantity}: ${err.message}. Mencoba ulang...`,
+              `Percobaan ${attempt} gagal untuk ${sub.emoji} (maksimum gateway): ${err.message}. Mencoba ulang...`,
               campaign.id
             );
             await new Promise((r) => setTimeout(r, 1000));
@@ -345,7 +355,7 @@ class CampaignRunner extends EventEmitter {
         campaign.failedTasks += 1;
         this.log(
           'error',
-          `Gagal kirim ${sub.emoji} × ${sub.quantity} ke Post #${sub.postId}: ${sub.error}`,
+          `Gagal kirim ${sub.emoji} (maksimum gateway) ke Post #${sub.postId}: ${sub.error}`,
           campaign.id
         );
       }
@@ -381,7 +391,7 @@ class CampaignRunner extends EventEmitter {
         : '';
       this.log(
         campaign.status === 'failed' ? 'error' : 'info',
-        `Kampanye ${campaign.id} selesai (${campaign.totalReactionsSubmitted}/${campaign.totalReactionsTarget} reaction terkonfirmasi terkirim${queuedInfo}).`,
+        `Kampanye ${campaign.id} selesai (mode maksimum gateway; jumlah akhir ditentukan gateway${queuedInfo}).`,
         campaign.id
       );
       this.broadcast('campaign_updated', campaign);

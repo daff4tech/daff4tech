@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "test": "node --test test/reaction.test.js"
   },
   "dependencies": {
     "@sentry/node": "^8.0.0",
@@ -13,5 +14,8 @@
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "optionalDependencies": {
+    "@whiskeysockets/baileys": "6.7.24"
   }
 }

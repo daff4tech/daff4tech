@@ -21,7 +21,7 @@ TikTok Resmi: **[@df4tch_](https://www.tiktok.com/@df4tch_?_r=1&_t=ZS-9Ba2kp7R5g
 ## ✨ Daftar Lengkap 21 Tools Gratis
 
 ### 🔥 Sosmed & Musik
-1. **Reaction Saluran WhatsApp (Multi-Gateway VIP Pool)** — Kirim multi-emoji reaction ke postingan Saluran WA.
+1. **Reaction Saluran WhatsApp (pool gateway eksperimen)** — mode utama fan-out terkendali ke Berry/ReactionWA, Nathan, Leovan, dan API Cloud (jumlah selalu maksimum gateway dan ditentukan gateway, concurrency, rate limit per gateway), dengan Baileys akun sendiri sebagai pendamping/fallback. Key ReactionWA hanya dari `REACTIONWA_API_KEYS`/config admin, tidak hardcoded. Gateway hanya mengonfirmasi antrean (`deliveryVerified=false`); uji 2026-12-14 membuktikan antrean Berry jalur status tanpa key dan klaim API Cloud tidak tampil di postingan, jadi Berry kini POST `/api/v2/react` dengan key milik sendiri atau dilewati. Baileys follow saluran dulu sebelum react. Untuk Baileys: `npm install @whiskeysockets/baileys`, set `ADMIN_TOKEN`, pair lewat `POST /api/reaction/pair` {phone} (admin). Sesi di `WA_AUTH_DIR` adalah kredensial: hanya perangkat sendiri, tidak persisten di serverless.
 2. **YouTube ke MP3 Multi-Kualitas (`64`–`320 kbps`)** — Konversi link/pencarian lagu YouTube ke MP3 Hi-Fi.
 3. **Downloader TikTok & Sosmed HD** — Unduh video TikTok tanpa watermark, slide foto, MP3, & Reels.
 4. **Pendeteksi Judul Lagu FYP (AI Shazam)** — Lacak judul lagu, penyanyi, & album dari potongan audio/video TikTok.
@@ -76,7 +76,8 @@ Salin `.env.example` menjadi `.env` (lokal) atau isi di dashboard Vercel/Render.
 
 ### Endpoint operasional baru
 - `GET /api/health` — JSON liveness/readiness: uptime, versi, status DB (redis/file + latency), ringkasan pool gateway, status Sentry. `200` bila aplikasi+DB sehat, `503` bila tidak.
-- `GET /api/health/pool[?refresh=1]` — detail 4 gateway pool gratis (cache 30 dtk, single-flight). Dipakai halaman **Status Server** (`/?tool=status`).
+- `GET /api/health/pool[?refresh=1]` — probe ringan 4 gateway pool + status Baileys (cache 30 dtk, single-flight). Dipakai halaman **Status Server** (`/?tool=status`).
+- ~~`POST /api/poll/vote`~~ — **DIBATALKAN pemilik 2026-12-15**: fitur vote polling dihapus dari UI/API/kode. Catatan riset dipertahankan: seleksi 2026-12-15 menemukan stanza plaintext newsletter whatsapp-rust (MIT) + read-back `my_addons` untuk Baileys akun sendiri (1 akun = 1 suara), opsi WAHA self-host Apache-2.0, dan pool SMM API v2; fork auto-follow ditolak (pola trojan). Tidak ada endpoint polling aktif.
 - `POST /api/client-error` — beacon error frontend → Sentry/log server.
 - `GET /sitemap.xml` & `GET /robots.txt` — SEO; `<title>`/meta/JSON-LD di-inject server per `?tool=<slug>`.
 
